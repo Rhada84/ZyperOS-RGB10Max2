@@ -1,0 +1,16 @@
+# The RGB10 Max 2's Bluetooth: its RTL8723BU is a USB Bluetooth adapter (the
+# same chip as its Wi-Fi), so btusb with Realtek's firmware loader. The
+# R36S's kernel has no Bluetooth and no rfkill, which Bluetooth needs. Built
+# in, not as modules: nothing has to load before BlueZ starts. Classic
+# Bluetooth for headsets (BR/EDR, RFCOMM for hands-free), HID for pads
+# through uhid (BlueZ reads them there), and Low Energy for HID over GATT.
+# Untested on a unit: the first kernel with it is the first test.
+CONFIG_RFKILL=y
+CONFIG_BT=y
+CONFIG_BT_BREDR=y
+CONFIG_BT_RFCOMM=y
+CONFIG_BT_HIDP=y
+CONFIG_BT_LE=y
+CONFIG_BT_HCIBTUSB=y
+CONFIG_BT_HCIBTUSB_RTL=y
+CONFIG_UHID=y

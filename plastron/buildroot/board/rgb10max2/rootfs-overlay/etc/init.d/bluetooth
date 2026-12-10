@@ -1,0 +1,88 @@
+#!/bin/sh
+# Bluetooth on and off on the RGB10 Max 2: its RTL8723BU is a USB adapter, so
+# there is no chip to attach (the Brick's init.d/bluetooth does that with
+# hciattach); the kernel makes hci0 when the USB device is up and loads
+# rtl_bt/rtl8723b_fw.bin itself. On: the system log, dbus, hci0 up,
+# bluetoothd and bluealsa. Off: those stopped. ZyperOS runs this for its
+# Bluetooth screen (src/bt.c). Each daemon is found by its PID file, never
+# by name, as in the Brick's.
+#
+# The root is read-only and the image has no state partition (the Brick's has
+# one), so the pairings live in memory and are lost at power-off: a headset
+# is paired again after each boot. Where the system keeps them is the first
+# thing to change once this works (docs/devices/rgb10max2.md, "Bluetooth").
+RUN=/var/run
+BTPLAYER=/mnt/SDCARD/ZyperOS/btplayer
+
+running() {
+	p=$(cat "$1" 2> /dev/null)
+	[ -n "$p" ] && [ -d "/proc/$p" ]
+}
+
+daemon() {
+	n=$1
+	shift
+	running $RUN/$n.pid && return 0
+	"$@" > /dev/null 2>&1 &
+	echo $! > $RUN/$n.pid
+}
+
+stopd() {
+	p=$(cat $RUN/$1.pid 2> /dev/null)
+	if [ -n "$p" ]; then
+		kill "$p" 2> /dev/null
+		for i in $(seq 1 20); do
+			[ -d "/proc/$p" ] || break
+			sleep 0.1
+		done
+	fi
+	rm -f $RUN/$1.pid
+}
+
+# BlueZ keeps bonds in /var/lib/bluetooth and bluealsa its volumes in
+# /var/lib/bluealsa: memory, here
+mem() {
+	grep -q " $1 " /proc/mounts && return 0
+	mkdir -p "$1"
+	mount -t tmpfs -o mode=0700 tmpfs "$1"
+}
+
+start() {
+	daemon syslogd syslogd -n -C64
+	mem /var/lib/bluetooth
+	mem /var/lib/bluealsa
+	if ! running $RUN/dbus.pid; then
+		mkdir -p /run/dbus
+		daemon dbus dbus-daemon --system --nofork --nopidfile
+	fi
+	# The adapter, up to 10 s: the hub and the chip are on the OTG port
+	# (usbrole, host mode) and the kernel names it hci0 when its firmware is in
+	for i in $(seq 1 50); do
+		[ -d /sys/class/bluetooth/hci0 ] && break
+		sleep 0.2
+	done
+	[ -d /sys/class/bluetooth/hci0 ] || {
+		echo "bluetooth: no hci0 (the USB adapter, its firmware rtl_bt/rtl8723b_fw.bin)" > /dev/kmsg
+		return 1
+	}
+	hciconfig hci0 up || return 1
+	daemon bluetoothd /usr/libexec/bluetooth/bluetoothd
+	daemon bluealsa bluealsa -S -p a2dp-source -p hfp-ag --a2dp-volume
+	[ -x $BTPLAYER ] && daemon btplayer $BTPLAYER
+}
+
+stop() {
+	stopd btplayer
+	stopd bluealsa
+	stopd bluetoothd
+	hciconfig hci0 down 2> /dev/null
+	rm -f /tmp/zyperos_btsink
+	stopd syslogd
+}
+
+case "$1" in
+	start) start ;;
+	stop) stop ;;
+	restart) stop; start ;;
+	*) echo "usage: $0 start|stop|restart" >&2; exit 1 ;;
+esac

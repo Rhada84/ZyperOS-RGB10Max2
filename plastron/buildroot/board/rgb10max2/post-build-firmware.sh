@@ -13,3 +13,13 @@ if [ -z "$SRC" ]; then
 fi
 install -D -m 644 "$SRC" "$TARGET_DIR/lib/firmware/rtlwifi/rtl8723bu_nic.bin"
 echo "post-build-firmware: installed $(basename "$SRC") for the RGB10 Max 2's Wi-Fi"
+
+# Its Bluetooth is the same chip: btrtl loads rtl_bt/rtl8723b_fw.bin (the
+# config file beside it is optional, as the first dArkOS4clone log shows)
+BT=$(ls -d "$BUILD_DIR"/linux-firmware-*/rtl_bt/rtl8723b_fw.bin 2> /dev/null | head -n 1 || true)
+if [ -z "$BT" ]; then
+	echo "post-build-firmware: rtl8723b_fw.bin not found under $BUILD_DIR/linux-firmware-*" >&2
+	exit 1
+fi
+install -D -m 644 "$BT" "$TARGET_DIR/lib/firmware/rtl_bt/rtl8723b_fw.bin"
+echo "post-build-firmware: installed $(basename "$BT") for the RGB10 Max 2's Bluetooth"

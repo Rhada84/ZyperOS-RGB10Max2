@@ -29,11 +29,24 @@ chip came up, `wlan0` joined an access point and the internet worked.
 `board/rgb10max2/post-build-firmware.sh` installs it into the image from the
 linux-firmware tarball (not tried: no image was built with it yet).
 
+## Bluetooth
+
+The same RTL8723BU, as a USB Bluetooth adapter (dArkOS4clone: `rtk_btusb`,
+firmware `rtl_bt/rtl8723b_fw.bin`, its `rtl8723b_config.bin` optional). The
+R36S's kernel has no Bluetooth and no rfkill, so a build with it needs a
+kernel fragment (`linux-rgb10max2.fragment`: rfkill, BT with BR/EDR, RFCOMM,
+HIDP and LE, btusb with the Realtek loader, uhid), BlueZ and bluealsa
+(`rgb10max2_defconfig`), the firmware (`post-build-firmware.sh`) and a start
+script (`rootfs-overlay/etc/init.d/bluetooth`: dbus, hci0 up, bluetoothd,
+bluealsa, the Brick's without the UART attach). **None of it was run on a
+unit.** Left out for now: the pairings are kept in memory (no state
+partition), so a headset is paired again after each boot; Bluetooth is not
+started at boot (the Brick's `device.sh` does that); and the headset's sound
+path (`bt-alsa.sh`'s `.asoundrc` against the Pixel 2 audio stack and its
+equalizer) was not looked at.
+
 ## What is not tried or does not work
 
-- Bluetooth: the chip is the same RTL8723BU (USB), firmware
-  `rtl_bt/rtl8723b_fw.bin`; ZyperOS has no Bluetooth stack, so it stays off
-  (`.bluetooth = false`).
 - Buttons beyond the R36S's table, the LEDs, battery gauge, volume and
   brightness keys, sleep: not read on a Max 2.
 - Charge Limit is offered by what the RK817 driver exposes, not set from here.

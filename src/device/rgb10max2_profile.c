@@ -85,10 +85,10 @@ const device_profile device_profile_rgb10max2 = {
 	.n_buttons = (int)(sizeof rgb10max2_buttons / sizeof rgb10max2_buttons[0]),
 	.model = NULL,   /* no drawing yet (docs/porting.md, step 5) */
 	/* What the Max 2 has is listed here as tried on one: a feature is on
-	 * when it was tried on the handheld, not before. The Max 2 has
-	 * Bluetooth on its own Wi-Fi chip (an RK915, no driver in the kernel
-	 * yet), so none */
-	.bluetooth = false,
+	 * when it was tried on the handheld, not before. Bluetooth is on for the
+	 * test card that has it (its RTL8723BU, a USB adapter: plastron's
+	 * board/rgb10max2/rootfs-overlay/etc/init.d/bluetooth); not tried yet */
+	.bluetooth = true,
 	/* The Pixel 2's GPU and driver (Panfrost on the Mali-G31): the old
 	 * screens' pass and the GPU consoles as there; not yet tried on a Max 2 */
 	.gpu_shaders = true,

@@ -7,7 +7,7 @@ DEVICE=rgb10max2
 NAME=Powkiddy RGB10 Max 2
 SOC=rk3326
 DEFCONFIG=rgb10max2_defconfig
-FRAGMENTS=zyperos/zyperos.config zyperos/ports.config r36s/r36s.config
+FRAGMENTS=zyperos/zyperos.config zyperos/ports.config r36s/r36s.config rgb10max2/rgb10max2.config
 OUTPUT=/work/output-rgb10max2
 # USB File Transfer starts dropbear for SSH over the cable, as on the Pixel 2
 # (ZyperOS's src/sshlink.h)
