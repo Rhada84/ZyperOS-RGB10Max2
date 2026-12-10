@@ -25,7 +25,8 @@ BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_DEVTMPFS=y
 # No getty: see board/px2/rootfs-overlay/etc/inittab
 # BR2_TARGET_GENERIC_GETTY is not set
 BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_PX2_PATH)/board/px2/rootfs-overlay"
-BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_PX2_PATH)/board/px2/post-build.sh"
+# And the Max 2's Wi-Fi firmware (board/rgb10max2/post-build-firmware.sh)
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_PX2_PATH)/board/px2/post-build.sh $(BR2_EXTERNAL_PX2_PATH)/board/rgb10max2/post-build-firmware.sh"
 BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_PX2_PATH)/board/rgb10max2/post-image.sh"
 
 # Kernel: the Pixel 2's, kernel.org 7.1.2 with ROCKNIX's patches and config

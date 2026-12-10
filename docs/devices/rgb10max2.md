@@ -16,10 +16,24 @@ panel. Nothing here is released: it is not in `config/devices`.
   game that still shows turned left on a unit (Super Mario Galaxy, tried with
   an earlier hand-edited launcher) was not confirmed with this build.
 
+## Wi-Fi
+
+Its Wi-Fi is not an RK915 (SDIO) but a Realtek RTL8723BU on USB
+(`0bda:b720`, Wi-Fi and Bluetooth in one), behind a USB2.0 hub (`05e3:0608`)
+on the OTG port, which runs in host mode on this board. Read from the
+dArkOS4clone card's `dmesg` and `lsmod` (kernel 4.4.189) and then from a
+ZyperOS test card. ZyperOS's kernel has the driver (`rtl8xxxu`); what was
+missing was the firmware `rtlwifi/rtl8723bu_nic.bin`. With it lent from the
+card (a script writing `/sys/module/firmware_class/parameters/path`), the
+chip came up, `wlan0` joined an access point and the internet worked.
+`board/rgb10max2/post-build-firmware.sh` installs it into the image from the
+linux-firmware tarball (not tried: no image was built with it yet).
+
 ## What is not tried or does not work
 
-- Wi-Fi: the internal chip (an RK915) has no driver in the kernel. A USB
-  adapter on the OTG port is the way, as on the Pixel 2.
+- Bluetooth: the chip is the same RTL8723BU (USB), firmware
+  `rtl_bt/rtl8723b_fw.bin`; ZyperOS has no Bluetooth stack, so it stays off
+  (`.bluetooth = false`).
 - Buttons beyond the R36S's table, the LEDs, battery gauge, volume and
   brightness keys, sleep: not read on a Max 2.
 - Charge Limit is offered by what the RK817 driver exposes, not set from here.
