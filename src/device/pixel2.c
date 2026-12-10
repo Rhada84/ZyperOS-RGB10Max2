@@ -70,6 +70,17 @@
 #define RK_LEVELS_H      "pixel2_levels.h"
 #endif
 
+/* The picture's size as the panel shows it, landscape, before the panel's
+ * turn: the Pixel 2's and the R36S's 640x480. A handheld on another panel
+ * (the RGB10 Max2's 854x480) says its own, which its panel's mode turned
+ * puts in the middle of the panel. */
+#ifndef RK_OUT_WIDE
+#define RK_OUT_WIDE         640
+#endif
+#ifndef RK_OUT_HIGH
+#define RK_OUT_HIGH         480
+#endif
+
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -380,13 +391,13 @@ void plat_video_under(SDL_Texture *tex, const SDL_Rect *src, const SDL_Rect *dst
  * middle - so it lands exactly where the screen's own scaled picture puts it. */
 static void show_under(void)
 {
-	float s = 640.0f / ZYPEROS_SCREEN_W;
+	float s = (float)RK_OUT_WIDE / ZYPEROS_SCREEN_W;
 	float w = under.dst.w * s, h = under.dst.h * s;
 	/* Its middle from the landscape picture's middle, then the panel's turn:
 	 * a quarter turn counter-clockwise on the Pixel 2, (dx, dy) going to
 	 * (dy, -dx); none on a landscape display (QEMU's). */
-	float dx = (under.dst.x + under.dst.w / 2.0f) * s - 320.0f;
-	float dy = (under.dst.y + under.dst.h / 2.0f) * s - 240.0f;
+	float dx = (under.dst.x + under.dst.w / 2.0f) * s - RK_OUT_WIDE / 2.0f;
+	float dy = (under.dst.y + under.dst.h / 2.0f) * s - RK_OUT_HIGH / 2.0f;
 	float cx = panel_w / 2.0f + (panel_turn ? dy : dx);
 	float cy = panel_h / 2.0f + (panel_turn ? -dx : dy);
 	SDL_FRect r = { cx - w / 2, cy - h / 2, w, h };
@@ -427,7 +438,7 @@ bool plat_screen_kept(void) { return true; }
  * not SRC_ALPHA, or every soft edge over the picture would come out dark. */
 static void show_screen(void)
 {
-	SDL_Rect dest = { (panel_w - 640) / 2, (panel_h - 480) / 2, 640, 480 };
+	SDL_Rect dest = { (panel_w - RK_OUT_WIDE) / 2, (panel_h - RK_OUT_HIGH) / 2, RK_OUT_WIDE, RK_OUT_HIGH };
 
 	SDL_SetRenderTarget(ren, NULL);
 	if (under.on) {
@@ -521,7 +532,7 @@ SDL_Texture *plat_shown(void) { return screen_tex; }
  * the panel before "One moment"). */
 bool plat_save_screen_hidden(const char *path)
 {
-	SDL_Rect dest = { (panel_w - 640) / 2, (panel_h - 480) / 2, 640, 480 };
+	SDL_Rect dest = { (panel_w - RK_OUT_WIDE) / 2, (panel_h - RK_OUT_HIGH) / 2, RK_OUT_WIDE, RK_OUT_HIGH };
 	size_t n = (size_t)panel_w * (size_t)panel_h * 4;
 	SDL_Texture *t = SDL_CreateTexture(ren, PLAT_TARGET_FORMAT, SDL_TEXTUREACCESS_TARGET, panel_w, panel_h);
 	void *px = malloc(n);
@@ -549,7 +560,7 @@ bool plat_save_screen_hidden(const char *path)
  * on a landscape display). */
 bool plat_save_screen(const char *path)
 {
-	SDL_Rect dest = { (panel_w - 640) / 2, (panel_h - 480) / 2, 640, 480 };
+	SDL_Rect dest = { (panel_w - RK_OUT_WIDE) / 2, (panel_h - RK_OUT_HIGH) / 2, RK_OUT_WIDE, RK_OUT_HIGH };
 	size_t n = (size_t)panel_w * (size_t)panel_h * 4;
 	void *px = malloc(n);
 	FILE *f;

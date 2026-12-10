@@ -47,6 +47,10 @@ FILES = (
     ("frames-brick.bin", "dark", "brick"),
     ("frames-brick-light.bin", "light", "brick"),
     ("smartpro/frames.bin", "dark", "smartpro"),
+    # The RGB10 Max 2 plays the R36S's frames (its board's r36s.config), which
+    # are 640x480: no picture of its own 854x480 panel yet
+    ("r36s/frames.bin", "dark", "rgb10max2"),
+    ("r36s/frames-light.bin", "light", "rgb10max2"),
 )
 
 NEED = 4.5          # designdef.TEXT_ON: accent-ink (and text) on ground
@@ -88,7 +92,7 @@ def to_pixel(device, x, y):
     if device == "pixel2":       # 640x480, turned counter-clockwise onto 480x640
         lx, ly = x * 0.625, y * 0.625
         return ly, 639 - lx
-    if device == "r36s":         # the Pixel 2's, turned back
+    if device in ("r36s", "rgb10max2"):  # the Pixel 2's, turned back
         return x * 0.625, y * 0.625
     if device == "smartpro":     # 960x720 in the middle of 1280x720
         return 160 + x * 0.9375, y * 0.9375

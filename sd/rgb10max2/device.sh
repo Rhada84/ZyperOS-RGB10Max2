@@ -1,0 +1,184 @@
+#!/bin/sh
+# The RGB10 Max 2's part of ZyperOS's card script: sourced by launch.sh
+# (sd/zyperos/launch.sh) before anything else, never run. mk/payload.sh puts
+# it beside launch.sh as ZyperOS/device.sh.
+#
+# The R36S's (sd/r36s/device.sh), whose system it runs, with what tells the
+# Max 2 apart (docs/devices/rgb10max2.md): its 480x854 panel is mounted turned,
+# as the Pixel 2's is, so a port's picture is turned onto it. Its own Wi-Fi
+# (an RK915) has no driver in the kernel yet; a USB Wi-Fi adapter on its OTG
+# port is followed as on the Pixel 2.
+
+export USERDATA_PATH=$SDCARD/.userdata/rgb10max2
+
+# What it has of launch.sh's features (launch.sh lists them all):
+HAS_PORTS=1        # bash and the rest in its image (plastron's board/zyperos/ports.config)
+HAS_PORTMASTER=1   # its files in this payload (ZyperOS/portmaster, src/device/rgb10max2_build.c)
+HAS_PORTKEYS=1     # portkeys in this payload: its FN from its profile, its hardware tools/pkdev_rgb10max2.c
+HAS_PORT_STILL=1   # the loading screen held by plastron's splash, when it is the panel's size
+HAS_PORT_TURN=1    # its 480x854 portrait panel is mounted turned, as the Pixel 2's: each port's picture is turned onto it (plastron's SDL2 kmsdrm patch)
+HAS_ZYHOME=1       # MENU+START held: zyhome reads its FN from src/device/r36s_input.h
+# Flash Drive: the image's usbdrive with the R36S's facts (plastron's
+# board/r36s/usbdrive.h, the R36S's). Its OTG port is a host from the boot on, so nothing
+# asks Computer Connected at a plug (src/device/rgb10max2.c, the R36S's): File Transfer's way
+# in over the cable has Y for it, hands the port's hold on to this script,
+# which becomes usbdrive, and usbdrive reads the cable's end from the bus
+HAS_USBDRIVE=1
+HAS_OFF_PENDING=1  # its power-off has the Pixel 2's last step (plastron's lastoff)
+# Your PICO-8 (ZyperOS/pico8/PICO-8.sh): the joypad as SDL knows it, for the
+# mapping line that puts O and X where fake08 has them (src/p8pad.h): its
+# GUID with its name, the name's CRC-16, the d-pad's four from SDL's button
+# 13 (after MODE, FN, and the sticks' clicks), and its A cap SDL's b1 (it
+# sends BTN_EAST, the B cap BTN_SOUTH: the Pixel 2's other way round), as
+# src/device/r36s_input.h's R36S_SDL_PAD
+export ZYPEROS_SDL_PAD="19003982010000008811000088010000,r36s_Gamepad," ZYPEROS_SDL_PAD_CRC=8239 \
+	ZYPEROS_SDL_PAD_DPAD=13 ZYPEROS_SDL_PAD_A=1
+# The equalizer over a port's sound, as on the Pixel 2 (the same RK817 dmix)
+EQ_SLAVE=mixed
+EQ_SLAVE_USB=usb
+
+# The boot partition, read-only: the card's first partition, mmcblk0p1, the
+# R36S's boot card being mmcblk0 (plastron's board/rgb10max2/dts says why)
+device_boot_mount() {
+	mkdir -p /tmp/zyperos-boot &&
+		mount -t vfat -o ro,noatime,nosuid,nodev /dev/mmcblk0p1 /tmp/zyperos-boot 2> /dev/null &&
+		BOOT_DIR=/tmp/zyperos-boot
+}
+device_boot_unmount() { umount /tmp/zyperos-boot 2> /dev/null; }
+
+WIFI_DOWN="no adapter, or it did not come up"
+
+# Wi-Fi follows a USB adapter as it comes and goes, as on the Pixel 2
+wifi_follow() {
+	i=0
+	while [ $i -lt 200 ] && pidof splash > /dev/null; do
+		sleep 0.1
+		i=$((i + 1))
+	done
+	had=
+	while : ; do
+		if [ -d /sys/class/net/wlan0 ]; then
+			if [ -z "$had" ]; then
+				had=1
+				boot_env
+				[ "$WIFI" = 1 ] && wifi_on &
+			fi
+		elif [ -n "$had" ]; then
+			had=
+			/etc/init.d/wpa_supplicant stop > /dev/null 2>&1
+		fi
+		sleep 2
+	done
+}
+device_radios() { wifi_follow; }
+
+# What a test card's log needs to say about the R36S it runs on: which tree
+# booted, the kernel's lines about the panel, the cards and the battery (and
+# fbdev's fb0, whose first mode-set powers the panel from the DRM bind on),
+# the input devices with their names, and U-Boot's times (device_bootstage).
+# In the background: nothing waits on it.
+device_log() {
+	{
+		echo "rgb10max2: model $(tr -d '\0' < /proc/device-tree/model 2> /dev/null)"
+		echo "rgb10max2: cmdline $(cat /proc/cmdline 2> /dev/null)"
+		ls /dev/mmcblk* 2> /dev/null | sed 's/^/rgb10max2: card /'
+		dmesg 2> /dev/null | grep -iE 'panel|dsi|st7703|generic-dsi|mmc[0-9]|battery at start|joypad|rk817|frame buffer device' |
+			sed 's/^/kernel: /'
+		grep -E '^(N|H):' /proc/bus/input/devices 2> /dev/null | sed 's/^/rgb10max2: input /'
+		# The charger and the battery, the USB port's role and its PHY's
+		# cables: what a report on charging or the OTG port needs
+		for f in /sys/class/power_supply/*/uevent; do
+			sed "s|^|rgb10max2: $(basename "$(dirname "$f")") |" "$f"
+		done 2> /dev/null
+		for f in /sys/class/usb_role/*/role /sys/class/extcon/*/state; do
+			[ -e "$f" ] && echo "rgb10max2: $f $(tr '\n' ' ' < "$f")"
+		done 2> /dev/null
+		cat /run/usbrole/state 2> /dev/null | sed 's/^/rgb10max2: usbrole /'
+		dmesg 2> /dev/null | grep -iE 'jackswitch' | sed 's/^/kernel: /'
+		device_bootstage
+	} >> "$LOG" 2>&1 &
+	device_usb_follow >> "$LOG" 2>&1 &
+	device_jack_follow >> "$LOG" 2>&1 &
+}
+
+# The time before the kernel: U-Boot's record of its own stages, which it
+# leaves in the device tree it hands Linux (plastron's board/px2/u-boot:
+# px2.config's CONFIG_BOOTSTAGE_FDT, the room patches/0003 keeps for it),
+# each mark in microseconds on the chip's timer, which already counts when
+# U-Boot starts (its board_init_f came at 672 ms on a Pixel 2, 2026-10-01:
+# the boot ROM's and Rockchip's loaders' time), start_kernel the last. With
+# the kernel's own times (from 0 at start_kernel) and the start's lines
+# device_usb_follow keeps, the log has a start from the chip's reset to the
+# home. The R36S has no serial console to say it.
+device_bootstage() {
+	for kind in mark accum; do
+		for d in /proc/device-tree/bootstage/*; do
+			[ -f "$d/$kind" ] || continue
+			set -- $(od -An -tu1 "$d/$kind" 2> /dev/null)
+			[ $# -eq 4 ] || continue
+			echo "$((($1 << 24) | ($2 << 16) | ($3 << 8) | $4)) $(tr -d '\0' < "$d/name" 2> /dev/null)"
+		done | sort -n | while read -r us name; do
+			printf 'rgb10max2: u-boot %s %d.%06d s %s\n' "$kind" $((us / 1000000)) $((us % 1000000)) "$name"
+		done
+	done
+}
+
+# The headphone jack's line as the kernel has it, for the first ten minutes:
+# its GPIO (gpio2 PC6, named by simple-card's label) with its level and flags
+# from debugfs, its pin's pull from pinctrl (pin 86, gpio2-22), and simple-card's interrupt count
+# ("Headphone detection" in /proc/interrupts), each time one changes. test.8
+# never saw the switch say "in", even booted with headphones in, and its log
+# could not say whether the line moved, which way it reads, or whether its
+# interrupt ever came. A plug in and out in those minutes answers all three.
+device_jack_follow() {
+	grep -q ' /sys/kernel/debug ' /proc/mounts || mount -t debugfs debugfs /sys/kernel/debug 2> /dev/null
+	pin=$(grep -h '(gpio2-22)' /sys/kernel/debug/pinctrl/*/pinconf-pins 2> /dev/null | head -n 1)
+	[ -n "$pin" ] || pin="none in the pinctrl debugfs"
+	echo "rgb10max2: jack pin: $pin"
+	last=
+	n=0
+	while [ $n -lt 600 ]; do
+		line=$(grep -h -i -E 'headphone|hp-det' /sys/kernel/debug/gpio 2> /dev/null | tr -s ' ')
+		irq=$(grep 'Headphone detection' /proc/interrupts 2> /dev/null | tr -s ' ')
+		now="gpio [${line:-none}] irq [${irq:-none}]"
+		if [ "$now" != "$last" ]; then
+			echo "rgb10max2: jack at $(cut -d' ' -f1 /proc/uptime) s: $now"
+			last=$now
+		fi
+		n=$((n + 1))
+		sleep 1
+	done
+}
+
+# The kernel's lines about the USB port, from the start and as they come, for
+# the whole session: usbrole's facts at each change (the role, every power
+# supply, the extcon, the gadget controller's state, the DWC2's registers,
+# the line probe), the gadget's binding and the controller's own lines, each
+# with the kernel's time in seconds. device_log's one look at the kernel's
+# log came a second into the start, before S40usbgadget and usbrole had
+# said anything, so test.3's log of the session the cable went in had none
+# of it. /dev/kmsg gives one record a read, so cat, never the shell's read;
+# the shutdown's kill ends it before the card is unmounted.
+# And the start's own times, which come after that look too: the root's
+# mount, the splash's start and its "panel lit" (the first picture, and how
+# long its mode-set took), the launcher's first frame (the home), and the
+# start's steps (zyboot:), every start, not only a first one's setup log.
+device_usb_follow() {
+	cat /dev/kmsg 2> /dev/null | while IFS= read -r rec; do
+		case "$rec" in
+		" "*) continue ;;                  # a record's key=value lines
+		esac
+		msg=${rec#*;}
+		case "$msg" in
+		*"Mode Mismatch"*) continue ;;      # a register read in the other mode
+		*usbrole*|*dwc2*|*"usb "[0-9]*|*usb[0-9]*|*gadget*|*udc*|*UDC*|*ncm*|*extcon*) ;;
+		"VFS: Mounted root"*|"splash: "*|"zyperos: first frame at "*|"zyboot: "*) ;;
+		*) continue ;;
+		esac
+		us=$(echo "${rec%%;*}" | cut -d, -f3)
+		case "$us" in
+		''|*[!0-9]*) echo "kernel: $msg" ;;
+		*) printf 'kernel: [%5d.%06d] %s\n' $((us / 1000000)) $((us % 1000000)) "$msg" ;;
+		esac
+	done
+}

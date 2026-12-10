@@ -38,6 +38,20 @@ ifneq ($(findstring r36s,$(BR2_LINUX_KERNEL_INTREE_DTS_NAME)),)
 LINUX_PRE_BUILD_HOOKS += R36S_LINUX_ADD_DTS
 endif
 
+# The RGB10 Max 2's device tree (board/rgb10max2/dts): one file with no
+# includes, built with its symbols (-@) so the boot script can lay
+# overlays/panel-max2 on it (board/rgb10max2/boot-prelude.cmd)
+define RGB10MAX2_LINUX_ADD_DTS
+	cp $(BR2_EXTERNAL_PX2_PATH)/board/rgb10max2/dts/* $(@D)/arch/arm64/boot/dts/rockchip/
+	grep -q rk3326-powkiddy-rgb10max2-zyperos $(@D)/arch/arm64/boot/dts/rockchip/Makefile || \
+		printf '%s\n' 'dtb-$$(CONFIG_ARCH_ROCKCHIP) += rk3326-powkiddy-rgb10max2-zyperos.dtb' \
+		'DTC_FLAGS_rk3326-powkiddy-rgb10max2-zyperos := -@' \
+		>> $(@D)/arch/arm64/boot/dts/rockchip/Makefile
+endef
+ifneq ($(findstring rgb10max2,$(BR2_LINUX_KERNEL_INTREE_DTS_NAME)),)
+LINUX_PRE_BUILD_HOOKS += RGB10MAX2_LINUX_ADD_DTS
+endif
+
 # The Brick's SDL2 draws through Imagination's EGL on the framebuffer, with
 # the video driver board/brick/patches/sdl2 adds (it is off unless asked for)
 ifeq ($(BR2_PACKAGE_PVR_GE8300),y)

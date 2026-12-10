@@ -1,0 +1,22 @@
+# The RGB10 Max 2 card's boot settings, read by its boot script before it
+# starts Linux. Edit on any computer; a line starting with # is off.
+#
+# The panel: the device tree already has it; zy_panel=max2 lays
+# overlays/panel-max2.dtbo over it too (the same lines, to edit).
+zy_panel=max2
+#
+# The sound output: HP (the headphones and the speaker both play) or SPK
+# (the RK817's class D speaker path). The Max 2's speaker plays on SPK; on
+# HP nothing came out of it (docs/devices/rgb10max2.md, "Sound").
+zy_audio=SPK
+#
+# The device tree: ZyperOS's.
+zy_dtb=rk3326-powkiddy-rgb10max2-zyperos.dtb
+#
+# The kernel's line. fbcon=rotate:3 turns the text console to the panel's
+# turn; for the serial port, add console=ttyS2,1500000:
+zy_args=rootfstype=squashfs ro rootwait console=tty1 panic=10 loglevel=7 watchdog.open_timeout=60 fbcon=rotate:3
+#
+# A restart by the chip itself (its watchdog) also restarts the power chip,
+# so the card comes back from it. For a unit where that starts nothing:
+#zy_pmicrst=0

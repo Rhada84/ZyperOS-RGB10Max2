@@ -20,7 +20,9 @@
  * No DDR ceiling (RK_DMC 0): its DMC has one step, 528 MHz, as the R36S's
  * own firmware has it (rk3326-gameconsole-r36s-zyperos.dts), so a ceiling
  * would have nothing to lower it to. */
+#ifndef RK_PORT
 #define RK_PORT          "r36s"
+#endif
 #include "../../src/device/r36s_input.h"
 #define RK_KEYS          R36S_KEYS
 #define RK_STICKS        1

@@ -50,7 +50,7 @@ STAMP += -e PLASTRON_CLEAN=$(CLEAN) -e PLASTRON_DEV=$(filter 0 1,$(DEV))
 # on, and the build goes on with nothing waiting for it
 DOCKER_RUN := docker run --rm -t --init $(STAMP) -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE)
 
-.PHONY: gauge-check charge-limit-check start-soc-check push all builder volume cores image base qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader brick-probe r36s r36s-kernel bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-qemu third-party
+.PHONY: gauge-check charge-limit-check start-soc-check push all builder volume cores image base qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader brick-probe r36s rgb10max2 r36s-kernel bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-qemu third-party
 
 all: image
 
@@ -145,6 +145,16 @@ r36s: builder volume cores
 	docker run --rm -t --cpuset-cpus=$(R36S_CPUS) $(STAMP) -v $(CURDIR):/src:ro $(SOURCES) \
 		-v $(VOLUME):/work $(IMAGE) env FLAVOR=r36s sh /src/scripts/build.sh $(R36S_TARGET)
 	$(if $(R36S_TARGET),,$(MAKE) copy-out OUTPUT=output-r36s CARD=r36s-sdcard.img)
+
+# ZyperOS on the Powkiddy RGB10 Max 2, a test card (ZyperOS's
+# docs/devices/rgb10max2.md): the R36S's system with the Max 2's device tree,
+# card and launcher (FLAVOR=rgb10max2, configs/rgb10max2_defconfig), in
+# output-rgb10max2, out/rgb10max2-sdcard.img. The Pixel 2's bootloader, as
+# the R36S's.
+rgb10max2: builder volume cores
+	docker run --rm -t --cpuset-cpus=$(R36S_CPUS) $(STAMP) -v $(CURDIR):/src:ro $(SOURCES) \
+		-v $(VOLUME):/work $(IMAGE) env FLAVOR=rgb10max2 sh /src/scripts/build.sh $(RGB10MAX2_TARGET)
+	$(if $(RGB10MAX2_TARGET),,$(MAKE) copy-out OUTPUT=output-rgb10max2 CARD=rgb10max2-sdcard.img)
 
 # The R36S's kernel and device tree (docs/devices/r36s.md), a start: the
 # Pixel 2's kernel and config with board/r36s's fragment, ROCKNIX's R36S

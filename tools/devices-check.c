@@ -209,6 +209,24 @@ static void smartpro(void)
 	ck(p->batt_empty_mv == 3400, "smartpro: the Brick's 3.40 V, the same chip and cell, until measured");
 }
 
+/* The RGB10 Max 2: a start (docs/devices/rgb10max2.md), its panel from the
+ * vendor's device tree and its first test cards; the rest is the R36S's */
+static void rgb10max2(void)
+{
+	const device_profile *p = &device_profile_rgb10max2;
+
+	ck(!strcmp(p->id, "rgb10max2") && !strcmp(p->userdata, "rgb10max2") && !strcmp(p->boot_label, "MAX2BOOT"),
+	   "rgb10max2: its id, folder and boot label");
+	ck(p->screen.panel_w == 480 && p->screen.panel_h == 854 && p->screen.turn == 270,
+	   "rgb10max2: a 480x854 panel, turned a quarter as the Pixel 2's");
+	ck(near(p->screen.active_w_mm, 110.7f) && near(p->screen.active_h_mm, 62.3f),
+	   "rgb10max2: 5 in of glass at 16:9");
+	ck(p->model == NULL && !p->bluetooth && !p->rumble && !p->player2 && !p->link_wifi && !p->link_cable &&
+	   p->wifi == DEV_WIFI_ADAPTER && p->side_lights == 0,
+	   "rgb10max2: no drawing, Bluetooth, motor, Player 2, Link Cable or light until tried; Wi-Fi only on an adapter");
+	ck(p->batt_empty_mv == 0, "rgb10max2: no voltage rule until its cutoff is measured");
+}
+
 /* The R36S: a start for volunteers (docs/devices/r36s.md), its facts from
  * ROCKNIX's device tree and photos of a real one */
 static void r36s(void)
@@ -844,6 +862,7 @@ int main(void)
 	brick();
 	smartpro();
 	r36s();
+	rgb10max2();
 	desktop();
 	answers();
 	tutorial();

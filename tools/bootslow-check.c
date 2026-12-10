@@ -117,6 +117,10 @@ static const handheld HANDHELDS[] = {
 	 * SPLASH_SLOW = px2), in both themes */
 	{ "r36s-dark", "r36s", PKG "r36s/frames.bin", "px2", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
 	{ "r36s-light", "r36s", PKG "r36s/frames-light.bin", "px2", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
+	/* The RGB10 Max 2's: the R36S's frames (its board's r36s.config), made for
+	 * 640x480, as its panel has no frames of its own yet */
+	{ "rgb10max2-dark", "rgb10max2", PKG "r36s/frames.bin", "px2", 0, 0, 0xff111310, 0xffc3c3ba, 0xff969998 },
+	{ "rgb10max2-light", "rgb10max2", PKG "r36s/frames-light.bin", "px2", 0, 1, 0xffe6e4da, 0xff3d403e, 0xff5a5d5a },
 };
 #define NHH (int)(sizeof HANDHELDS / sizeof HANDHELDS[0])
 

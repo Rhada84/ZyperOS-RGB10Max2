@@ -113,3 +113,11 @@ Public License, version 3 or later, and stay under it for whoever received
 them. For a short time after that the code was under the PolyForm Shield
 License 1.0.0. From this change on it is under GPL-3.0-only with the terms
 above.
+
+
+MODIFICATIONS
+=============
+
+Copyright (C) 2026 Rhada84 (https://github.com/Rhada84/ZyperOS-RGB10Max2):
+the Powkiddy RGB10 Max 2 profile (rgb10max2), added 2026-12-10, based on
+ZyperOS at commit 3c5fa97. The patch's files say which they are.

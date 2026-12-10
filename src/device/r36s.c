@@ -34,10 +34,18 @@
  * the panel's mode, is none here. Nothing in this file was run on an R36S
  * yet: the key codes are the device tree's, not measured (evtest on a real
  * one says; docs/devices/r36s.md, "For a tester"). */
+#ifndef RK_ID
 #define RK_ID            "r36s"
+#endif
+#ifndef RK_DC_ONLINE
 #define RK_DC_ONLINE     "/sys/class/power_supply/dc-charger/online"
+#endif
+#ifndef RK_LEVELS_H
 #define RK_LEVELS_H      "r36s_levels.h"
+#endif
+#ifndef RK_JACK
 #define RK_JACK          0
+#endif
 
 #include "pixel2.c"
 

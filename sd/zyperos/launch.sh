@@ -557,7 +557,11 @@ run_port() {
 		for m in /sys/class/drm/card*-*/modes; do
 			read -r m < "$m" 2> /dev/null && [ -n "$m" ] && break
 		done
-		[ "$m" = 480x640 ] && turn=270
+		# A portrait mode (the Pixel 2's 480x640, the RGB10 Max 2's 480x854)
+		# is a panel mounted turned; a landscape one is not
+		case $m in
+		[0-9]*x[0-9]*) [ "${m%x*}" -lt "${m#*x}" ] && turn=270 ;;
+		esac
 	fi
 	# The loading screen the launcher left (launch_port), held on the panel
 	# until the port draws, so a minute of loading is not a black panel; the
